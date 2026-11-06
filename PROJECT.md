@@ -1,6 +1,6 @@
 # SalaminLumina: Optical Shop Orders
 
-**Developer:** Milbert Galindo (BSIT-3A) · **Users:** Optometrist, Front desk
+**Developer:** Milbert Galindo (BSIT-3A) · **Users:** Optometrist, Front desk  
 **Final pull request deadline:** Friday, December 4
 
 ---
@@ -23,7 +23,7 @@ To develop a system for prescriptions and eyeglass orders.
 - Key feature: prescription history per patient, and a list of orders ready for pickup with the balance due
 - Search or filter on the main list, with pagination once records pass 20
 
-**Main CRUD resources (minimum):** Patients, Eye prescriptions, Eyeglass orders
+**Main CRUD resources (minimum):** Patients, Eye prescriptions, Eyeglass orders  
 **Key feature beyond CRUD:** Prescription history per patient, and a list of orders ready for pickup with the balance due
 
 ## Who can do what
