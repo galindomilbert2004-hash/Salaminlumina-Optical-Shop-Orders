@@ -4,10 +4,15 @@ import {
   Activity, Bell, ChartNoAxesCombined, ChevronDown,
   Eye, Glasses, LayoutDashboard, LogOut, Menu,
   Package, Search, Settings, ShieldCheck, ShoppingBag,
-  Users, Wallet, EyeOff
+  Users, Wallet, EyeOff, Info
 } from 'lucide-react'
 
 import PaymentsPage from './PaymentsPage.jsx'
+import PrescriptionsPage from './PrescriptionsPage.jsx'
+import OrdersPage from './OrdersPage.jsx'
+import PatientRecordsPage from './PatientsPage.jsx'
+import ReportsPage from './ReportsPage.jsx'
+import SettingsPage from './SettingsPage.jsx'
 import { api } from './api.js'
 
 // Defines the sidebar navigation items and their icons.
@@ -135,6 +140,33 @@ function Login({ onLogin }) {
             </button>
           </form>
 
+
+<div className="demo-accounts-info">
+  <div className="demo-accounts-heading">
+    <div className="demo-accounts-title">
+      <Info size={17} />
+      <h4>Demo Accounts</h4>
+    </div>
+    <span>For testing</span>
+  </div>
+
+  <div className="demo-account-item">
+    <strong>Optometrist</strong>
+    <p>Username: optometrist1</p>
+    <p>Password: admin123</p>
+  </div>
+
+  <div className="demo-account-divider"></div>
+
+  <div className="demo-account-item">
+    <strong>Front Desk</strong>
+    <p>Username: frontdesk1</p>
+    <p>Password: tester123</p>
+  </div>
+</div>
+
+
+
           <div className="login-security">
             <ShieldCheck size={15} />
             Your session is protected and secure
@@ -149,346 +181,7 @@ function Login({ onLogin }) {
   )
 }
 
-// PATIENT MANAGEMENT COMPONENT
-// Allows staff to view patient records and front desk staff to manage them.
-function PatientsPage({ user }) {
-  const [patients, setPatients] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [deletingId, setDeletingId] = useState(null)
-  const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
-  const [searchTerm, setSearchTerm] = useState('')
-  const [showForm, setShowForm] = useState(false)
-  const [editingId, setEditingId] = useState(null)
 
-  // Default values used when adding a new patient.
-  const emptyForm = {
-    first_name: '',
-    last_name: '',
-    date_of_birth: '',
-    sex: '',
-    phone: '',
-    address: '',
-  }
-
-  const [form, setForm] = useState(emptyForm)
-
-  // Checks whether the logged-in user has permission to manage patients.
-  const canManage = user?.role === 'front_desk'
-
-  // Retrieves patient records from the PHP API.
-  async function loadPatients() {
-    setLoading(true)
-    setError('')
-
-    try {
-      const result = await api.get('patients.php')
-      setPatients(getRows(result))
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // Automatically loads patient records when the page opens.
-  useEffect(() => {
-    loadPatients()
-  }, [])
-
-  // Updates the patient form whenever an input field changes.
-  function updateField(e) {
-    const { name, value } = e.target
-    setForm(previous => ({ ...previous, [name]: value }))
-  }
-
-  // Opens a blank form for registering a new patient.
-  function openAddForm() {
-    setEditingId(null)
-    setForm({ ...emptyForm })
-    setMessage('')
-    setError('')
-    setShowForm(true)
-  }
-
-  // Loads an existing patient's information into the form for editing.
-  function openEditForm(patient) {
-    setEditingId(patient.id)
-    setForm({
-      first_name: patient.first_name || '',
-      last_name: patient.last_name || '',
-      date_of_birth: patient.date_of_birth || '',
-      sex: patient.sex || '',
-      phone: patient.phone || '',
-      address: patient.address || '',
-    })
-    setMessage('')
-    setError('')
-    setShowForm(true)
-  }
-
-  // Saves a new patient or updates an existing patient in the database.
-  async function submitPatient(e) {
-    e.preventDefault()
-    setError('')
-    setMessage('')
-    setSaving(true)
-
-    try {
-      if (editingId !== null) {
-        await api.put('patients.php', {
-          ...form,
-          id: editingId,
-        })
-        setMessage('Patient updated successfully.')
-      } else {
-        await api.post('patients.php', form)
-        setMessage('Patient added successfully.')
-      }
-
-      setShowForm(false)
-      setForm({ ...emptyForm })
-      setEditingId(null)
-      await loadPatients()
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  // Asks for confirmation before deleting a patient record.
-  async function deletePatient(patient) {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${patient.first_name} ${patient.last_name}? This action cannot be undone.`
-    )
-
-    if (!confirmed) return
-
-    setError('')
-    setMessage('')
-    setDeletingId(patient.id)
-
-    try {
-      await api.del('patients.php', { id: patient.id })
-      setMessage('Patient deleted successfully.')
-      await loadPatients()
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setDeletingId(null)
-    }
-  }
-
-  // Filters patient records by name or phone number.
-  const filteredPatients = patients.filter(patient => {
-    const fullName =
-      `${patient.first_name || ''} ${patient.last_name || ''}`.toLowerCase()
-
-    return (
-      fullName.includes(searchTerm.toLowerCase()) ||
-      String(patient.phone || '').toLowerCase().includes(searchTerm.toLowerCase())
-    )
-  })
-
-  return (
-    <div className="patients-page">
-      <div className="welcome-row">
-        <div>
-          <span className="small-label">PATIENT RECORDS</span>
-          <h1>Patients Management</h1>
-          <p>Manage and view your optical clinic patient records.</p>
-        </div>
-
-        {canManage && (
-          <button className="login-submit patient-add-button" onClick={openAddForm}>
-            + Add Patient
-          </button>
-        )}
-      </div>
-
-      {message && <div className="patient-success">{message}</div>}
-      {error && <div className="dashboard-error">{error}</div>}
-
-      {showForm && canManage && (
-        <section className="content-card glass-card patient-form-card">
-          <div className="section-heading">
-            <div>
-              <span className="small-label">
-                {editingId !== null ? 'UPDATE RECORD' : 'NEW RECORD'}
-              </span>
-              <h2>{editingId !== null ? 'Edit Patient' : 'Add New Patient'}</h2>
-            </div>
-          </div>
-
-          <form onSubmit={submitPatient} className="patient-form">
-            <label>
-              First Name *
-              <input
-                name="first_name"
-                value={form.first_name}
-                onChange={updateField}
-                required
-              />
-            </label>
-
-            <label>
-              Last Name *
-              <input
-                name="last_name"
-                value={form.last_name}
-                onChange={updateField}
-                required
-              />
-            </label>
-
-            <label>
-              Date of Birth
-              <input
-                type="date"
-                name="date_of_birth"
-                value={form.date_of_birth}
-                onChange={updateField}
-              />
-            </label>
-
-            <label>
-              Sex
-              <select name="sex" value={form.sex} onChange={updateField}>
-                <option value="">Select sex</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-                <option value="Other">Other</option>
-              </select>
-            </label>
-
-            <label>
-              Phone Number
-              <input
-                name="phone"
-                value={form.phone}
-                onChange={updateField}
-                placeholder="09XXXXXXXXX"
-              />
-            </label>
-
-            <label>
-              Address
-              <input
-                name="address"
-                value={form.address}
-                onChange={updateField}
-                placeholder="Patient address"
-              />
-            </label>
-
-            <div className="patient-form-actions">
-              <button type="submit" className="login-submit" disabled={saving}>
-                {saving
-                  ? 'Saving...'
-                  : editingId !== null
-                    ? 'Save Changes'
-                    : 'Save Patient'}
-              </button>
-
-              <button
-                type="button"
-                className="back-button"
-                onClick={() => setShowForm(false)}
-                disabled={saving}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      <section className="content-card glass-card patient-list-card">
-        <div className="section-heading">
-          <div>
-            <span className="small-label">CLINIC DATABASE</span>
-            <h2>Registered Patients</h2>
-          </div>
-          <span className="live-indicator">
-            {patients.length} patient(s)
-          </span>
-        </div>
-
-        <div className="patients-search">
-          <Search size={18} />
-          <input
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            placeholder="Search by patient name or phone..."
-          />
-        </div>
-
-        {loading ? (
-          <p>Loading patient records...</p>
-        ) : filteredPatients.length === 0 ? (
-          <p className="patient-empty">
-            {searchTerm
-              ? 'No matching patients found.'
-              : 'No patient records available yet.'}
-          </p>
-        ) : (
-          <div className="patients-table-wrap">
-            <table className="patients-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Patient Name</th>
-                  <th>Date of Birth</th>
-                  <th>Sex</th>
-                  <th>Phone</th>
-                  {canManage && <th>Action</th>}
-                </tr>
-              </thead>
-
-              <tbody>
-                {filteredPatients.map(patient => (
-                  <tr key={patient.id}>
-                    <td>{patient.id}</td>
-                    <td>
-                      <strong>
-                        {patient.first_name} {patient.last_name}
-                      </strong>
-                    </td>
-                    <td>{patient.date_of_birth || '—'}</td>
-                    <td>{patient.sex || '—'}</td>
-                    <td>{patient.phone || '—'}</td>
-                    {canManage && (
-                      <td>
-                        <div className="patient-actions">
-                          <button
-                            className="patient-edit-button"
-                            onClick={() => openEditForm(patient)}
-                          >
-                            Edit
-                          </button>
-
-                          <button
-                            className="patient-delete-button"
-                            onClick={() => deletePatient(patient)}
-                            disabled={deletingId === patient.id}
-                          >
-                            {deletingId === patient.id ? 'Deleting...' : 'Delete'}
-                          </button>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </div>
-  )
-}
 
 // MAIN DASHBOARD COMPONENT
 // Displays the sidebar, top navigation, dashboard statistics and selected pages.
@@ -503,6 +196,16 @@ function Dashboard({ user, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
+
+  const [workspaceData, setWorkspaceData] = useState({
+    patients: [],
+    prescriptions: [],
+    orders: [],
+    payments: [],
+  })
+
+  const [showNotifications, setShowNotifications] = useState(false)
+  const [showProfile, setShowProfile] = useState(false)
 
   // Loads record counts from the different PHP API endpoints.
   useEffect(() => {
@@ -537,6 +240,21 @@ function Dashboard({ user, onLogout }) {
       })
 
       setStats(next)
+            const data = {
+        patients: [],
+        prescriptions: [],
+        orders: [],
+        payments: [],
+      }
+
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          const key = endpoints[index][0]
+          data[key] = getRows(result.value)
+        }
+      })
+
+      setWorkspaceData(data)
     }
 
     loadStats()
@@ -552,7 +270,84 @@ function Dashboard({ user, onLogout }) {
       setNotice(err.message)
     }
   }
+  const searchTerm = search.trim().toLowerCase()
 
+  const patientNames = Object.fromEntries(
+    workspaceData.patients.map(patient => [
+      Number(patient.id),
+      `${patient.first_name || ''} ${patient.last_name || ''}`.trim()
+    ])
+  )
+
+  const searchResults = searchTerm ? [
+    ...workspaceData.patients
+      .filter(patient =>
+        `${patient.first_name} ${patient.last_name} ${patient.phone || ''}`
+          .toLowerCase().includes(searchTerm)
+      )
+      .map(patient => ({
+        type: 'Patient',
+        title: `${patient.first_name} ${patient.last_name}`,
+        detail: patient.phone || 'Patient record',
+        page: 'Patients',
+      })),
+
+    ...workspaceData.prescriptions
+      .filter(item =>
+        `${item.id} ${patientNames[Number(item.patient_id)] || ''}`
+          .toLowerCase().includes(searchTerm)
+      )
+      .map(item => ({
+        type: 'Prescription',
+        title: `Prescription #${item.id}`,
+        detail: patientNames[Number(item.patient_id)] || 'Patient record',
+        page: 'Prescriptions',
+      })),
+
+    ...workspaceData.orders
+      .filter(item =>
+        `${item.id} ${item.status || ''} ${item.frame_description || ''} ${patientNames[Number(item.patient_id)] || ''}`
+          .toLowerCase().includes(searchTerm)
+      )
+      .map(item => ({
+        type: 'Order',
+        title: `Order #${item.id}`,
+        detail: `${patientNames[Number(item.patient_id)] || 'Patient'} · ${item.status || 'Pending'}`,
+        page: 'Orders',
+      })),
+
+    ...workspaceData.payments
+      .filter(item =>
+        `${item.id} ${item.order_id} ${item.payment_method || ''} ${item.payment_date || ''}`
+          .toLowerCase().includes(searchTerm)
+      )
+      .map(item => ({
+        type: 'Payment',
+        title: `Payment #${item.id}`,
+        detail: `Order #${item.order_id} · ₱${Number(item.amount || 0).toLocaleString()}`,
+        page: 'Payments',
+      })),
+  ].slice(0, 12) : []
+
+  const notifications = [
+    ...workspaceData.orders
+      .filter(order =>
+        String(order.status || '').toLowerCase() === 'ready_for_pickup'
+      )
+      .map(order => ({
+        id: `ready-${order.id}`,
+        title: `Order #${order.id} is ready for pickup`,
+        detail: patientNames[Number(order.patient_id)] || 'Patient',
+      })),
+
+    ...workspaceData.orders
+      .filter(order => Number(order.balance_due) > 0)
+      .map(order => ({
+        id: `balance-${order.id}`,
+        title: `Outstanding balance: ₱${Number(order.balance_due).toLocaleString()}`,
+        detail: `Order #${order.id} · ${patientNames[Number(order.patient_id)] || 'Patient'}`,
+      })),
+  ]
   // Defines the information displayed in the dashboard statistic cards.
   const cards = [
     {
@@ -651,29 +446,125 @@ function Dashboard({ user, onLogout }) {
           </div>
 
           <div className="topbar-right">
-            <div className="search-box">
-              <Search size={17} />
-              <input
-                placeholder="Search workspace..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-              />
+            <div className="search-wrapper">
+              <div className="search-box">
+                <Search size={17} />
+                <input
+                  placeholder="Search patients, orders, payments..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                />
+                {search && (
+                  <button
+                    className="search-clear"
+                    onClick={() => setSearch('')}
+                    aria-label="Clear search"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+
+              {searchTerm && (
+                <div className="workspace-search-results">
+                  <div className="dropdown-heading">
+                    Search results ({searchResults.length})
+                  </div>
+
+                  {searchResults.length ? searchResults.map((item, index) => (
+                    <button
+                      className="workspace-result"
+                      key={`${item.type}-${index}`}
+                      onClick={() => {
+                        setActivePage(item.page)
+                        setSearch('')
+                      }}
+                    >
+                      <span className="result-type">{item.type}</span>
+                      <strong>{item.title}</strong>
+                      <small>{item.detail}</small>
+                    </button>
+                  )) : (
+                    <p className="dropdown-empty">No matching records found.</p>
+                  )}
+                </div>
+              )}
             </div>
 
-            <button className="icon-button" aria-label="Notifications">
-              <Bell size={19} />
-              <i />
-            </button>
+            <div className="notification-wrapper">
+              <button
+                className="icon-button"
+                aria-label="Notifications"
+                onClick={() => {
+                  setShowNotifications(!showNotifications)
+                  setShowProfile(false)
+                }}
+              >
+                <Bell size={19} />
+                {notifications.length > 0 && <i />}
+              </button>
 
-            <div className="profile-menu">
-              <div className="avatar">
-                {(user?.full_name || 'U').charAt(0).toUpperCase()}
-              </div>
-              <div className="profile-info">
-                <strong>{user?.full_name || user?.username}</strong>
-                <span>{user?.role || 'Staff'}</span>
-              </div>
-              <ChevronDown size={16} />
+              {showNotifications && (
+                <div className="topbar-dropdown notification-dropdown">
+                  <div className="dropdown-heading">
+                    Notifications ({notifications.length})
+                  </div>
+
+                  {notifications.length ? notifications.map(item => (
+                    <button
+                      className="notification-item"
+                      key={item.id}
+                      onClick={() => {
+                        setActivePage('Orders')
+                        setShowNotifications(false)
+                      }}
+                    >
+                      <strong>{item.title}</strong>
+                      <small>{item.detail}</small>
+                    </button>
+                  )) : (
+                    <p className="dropdown-empty">You're all caught up.</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="profile-wrapper">
+              <button
+                className="profile-menu"
+                onClick={() => {
+                  setShowProfile(!showProfile)
+                  setShowNotifications(false)
+                }}
+                aria-label="Open profile menu"
+                aria-expanded={showProfile}
+              >
+                <div className="avatar">
+                  {(user?.full_name || 'U').charAt(0).toUpperCase()}
+                </div>
+                <div className="profile-info">
+                  <strong>{user?.full_name || user?.username}</strong>
+                  <span>{user?.role === 'front_desk' ? 'Front Desk' : 'Optometrist'}</span>
+                </div>
+                <ChevronDown size={16} />
+              </button>
+
+              {showProfile && (
+                <div className="topbar-dropdown profile-dropdown">
+                  <div className="profile-dropdown-details">
+                    <strong>{user?.full_name}</strong>
+                    <small>@{user?.username}</small>
+                    <small>{user?.role === 'front_desk' ? 'Front Desk' : 'Optometrist'}</small>
+                  </div>
+                  <button
+                    className="dropdown-logout"
+                    onClick={logout}
+                  >
+                    <LogOut size={16} />
+                    Sign out
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -778,10 +669,18 @@ function Dashboard({ user, onLogout }) {
                 </div>
               </section>
             </>
-          ) : activePage === 'Patients' ? (
-            <PatientsPage user={user} />
+           ) : activePage === 'Patients' ? (
+            <PatientRecordsPage user={user} />
+          ) : activePage === 'Prescriptions' ? (
+            <PrescriptionsPage user={user} />
+          ) : activePage === 'Orders' ? (
+            <OrdersPage user={user} />
           ) : activePage === 'Payments' ? (
             <PaymentsPage user={user} />
+          ) : activePage === 'Reports' ? (
+            <ReportsPage user={user} />
+          ) : activePage === 'Settings' ? (
+            <SettingsPage user={user} />
           ) : (
             <section className="content-card glass-card page-placeholder">
               <div className="stat-icon green">

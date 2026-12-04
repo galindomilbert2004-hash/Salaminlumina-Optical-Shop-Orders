@@ -1,4 +1,7 @@
+
 <?php
+http_response_code(404);
+exit;
 // Example REST endpoint: /api/notes.php
 //   GET              -> list notes
 //   POST   {title}   -> create

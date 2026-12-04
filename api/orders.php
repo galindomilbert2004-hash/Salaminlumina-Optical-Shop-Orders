@@ -75,6 +75,25 @@ if ($method === 'POST') {
         json_out(['error' => 'Please provide all required fields and a valid total amount.'], 422);
     }
 
+
+    // Verify that the selected prescription belongs to the selected patient.
+    $prescriptionCheck = db()->prepare(
+        'SELECT id FROM eye_prescriptions
+         WHERE id = ? AND patient_id = ?'
+    );
+
+    $prescriptionCheck->execute([
+        $prescription_id,
+        $patient_id
+    ]);
+
+    if (!$prescriptionCheck->fetch()) {
+        json_out([
+            'error' => 'The selected prescription does not belong to this patient.'
+        ], 422);
+    }
+
+
     $stmt = db()->prepare(
         "INSERT INTO eyeglass_orders
         (patient_id, prescription_id, frame_description,
@@ -148,5 +167,49 @@ if ($method === 'PUT') {
 
     json_out(['message' => 'Eyeglass order updated successfully.']);
 }
+
+
+// DELETE: Front desk deletes orders without payment records.
+if ($method === 'DELETE') {
+    require_front_desk();
+
+    $data = json_in();
+    $id = (int)($data['id'] ?? 0);
+
+    if ($id <= 0) {
+        json_out(['error' => 'Valid order ID is required.'], 422);
+    }
+
+    // Check whether the order exists.
+    $check = db()->prepare(
+        'SELECT id FROM eyeglass_orders WHERE id = ?'
+    );
+    $check->execute([$id]);
+
+    if (!$check->fetch()) {
+        json_out(['error' => 'Order not found.'], 404);
+    }
+
+    // Protect payment history.
+    $paymentCheck = db()->prepare(
+        'SELECT COUNT(*) FROM payments WHERE order_id = ?'
+    );
+    $paymentCheck->execute([$id]);
+
+    if ((int)$paymentCheck->fetchColumn() > 0) {
+        json_out([
+            'error' => 'This order cannot be deleted because it has payment records.'
+        ], 409);
+    }
+
+    // Delete the order only if it has no payments.
+    $delete = db()->prepare(
+        'DELETE FROM eyeglass_orders WHERE id = ?'
+    );
+    $delete->execute([$id]);
+
+    json_out(['message' => 'Eyeglass order deleted successfully.']);
+}
+
 
 json_out(['error' => 'Method not allowed.'], 405);

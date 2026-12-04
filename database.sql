@@ -14,7 +14,7 @@ USE salaminlumina_db;
 -- Stores optometrists and front desk accounts
 -- =====================================================
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     full_name VARCHAR(100) NOT NULL,
     username VARCHAR(50) NOT NULL UNIQUE,
@@ -28,7 +28,7 @@ CREATE TABLE users (
 -- Stores patient personal information
 -- =====================================================
 
-CREATE TABLE patients (
+CREATE TABLE IF NOT EXISTS patients (
     id INT AUTO_INCREMENT PRIMARY KEY,
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
@@ -45,7 +45,7 @@ CREATE TABLE patients (
 -- PHP must enforce this role restriction.
 -- =====================================================
 
-CREATE TABLE eye_prescriptions (
+CREATE TABLE IF NOT EXISTS eye_prescriptions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     patient_id INT NOT NULL,
     optometrist_id INT NOT NULL,
@@ -79,7 +79,7 @@ CREATE TABLE eye_prescriptions (
 -- actual payment records, not manually stored.
 -- =====================================================
 
-CREATE TABLE eyeglass_orders (
+CREATE TABLE IF NOT EXISTS eyeglass_orders (
     id INT AUTO_INCREMENT PRIMARY KEY,
     patient_id INT NOT NULL,
     prescription_id INT NOT NULL,
@@ -117,7 +117,7 @@ CREATE TABLE eyeglass_orders (
 -- Stores payment transactions for each eyeglass order.
 -- =====================================================
 
-CREATE TABLE payments (
+CREATE TABLE IF NOT EXISTS payments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL,
     amount DECIMAL(10,2) NOT NULL,
@@ -139,20 +139,11 @@ CREATE TABLE payments (
 -- Improve searching and filtering
 -- =====================================================
 
-CREATE INDEX idx_patient_name
-ON patients(last_name, first_name);
-
-CREATE INDEX idx_prescription_patient
-ON eye_prescriptions(patient_id);
-
-CREATE INDEX idx_order_patient
-ON eyeglass_orders(patient_id);
-
-CREATE INDEX idx_order_status
-ON eyeglass_orders(status);
-
-CREATE INDEX idx_payment_order
-ON payments(order_id);
+CREATE INDEX IF NOT EXISTS idx_patient_name ON patients(last_name, first_name);
+CREATE INDEX IF NOT EXISTS idx_prescription_patient ON eye_prescriptions(patient_id);
+CREATE INDEX IF NOT EXISTS idx_order_patient ON eyeglass_orders(patient_id);
+CREATE INDEX IF NOT EXISTS idx_order_status ON eyeglass_orders(status);
+CREATE INDEX IF NOT EXISTS idx_payment_order ON payments(order_id);
 
 -- =====================================================
 -- TRIGGERS
@@ -162,7 +153,7 @@ ON payments(order_id);
 
 DELIMITER //
 
-CREATE TRIGGER before_payment_insert
+CREATE OR REPLACE TRIGGER before_payment_insert
 BEFORE INSERT ON payments
 FOR EACH ROW
 BEGIN
@@ -185,7 +176,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER before_payment_update
+CREATE OR REPLACE TRIGGER before_payment_update
 BEFORE UPDATE ON payments
 FOR EACH ROW
 BEGIN
@@ -210,87 +201,24 @@ BEGIN
 END//
 
 DELIMITER ;
-
 -- =====================================================
 -- SAMPLE DATA 1: USERS
--- Sample password for both accounts: password
--- Change these credentials before real deployment.
+-- Optometrist demo password: admin123
+-- Front Desk demo password: tester123
 -- =====================================================
 
 INSERT INTO users
 (full_name, username, password_hash, role)
 VALUES
-('Dr. Maria Santos', 'optometrist1',
- '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
+('Milbert A. Galindo', 'optometrist1',
+ '$2y$10$8bl5AES.VJqq317TgfYlMe.y1kWUTJwC8xJYNCsUz4NPq6ZUbiKQe',
  'optometrist'),
 
-('John Reyes', 'frontdesk1',
- '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
- 'front_desk');
-
--- =====================================================
--- SAMPLE DATA 2: PATIENTS
--- =====================================================
-
-INSERT INTO patients
-(first_name, last_name, date_of_birth, sex, phone, address)
-VALUES
-('Juan', 'Dela Cruz', '2000-05-15', 'Male',
- '09171234567', 'Sta. Lumina'),
-
-('Ana', 'Reyes', '1998-08-20', 'Female',
- '09181234567', 'Sta. Lumina'),
-
-('Mark', 'Santos', '2002-03-10', 'Male',
- '09191234567', 'Sta. Lumina');
-
--- =====================================================
--- SAMPLE DATA 3: EYE PRESCRIPTIONS
--- =====================================================
-
-INSERT INTO eye_prescriptions
-(patient_id, optometrist_id,
- right_sphere, right_cylinder, right_axis,
- left_sphere, left_cylinder, left_axis,
- pd, prescription_date, notes)
-VALUES
-(1, 1, -1.50, -0.50, 180, -1.25, -0.25, 175,
- 63.00, '2026-11-01', 'Regular prescription'),
-
-(2, 1, -2.00, -0.75, 170, -1.75, -0.50, 165,
- 62.00, '2026-11-02', 'Needs anti-reflective coating'),
-
-(3, 1, -0.75, -0.25, 180, -1.00, -0.25, 175,
- 64.00, '2026-11-03', 'Routine eye examination');
-
--- =====================================================
--- SAMPLE DATA 4: EYEGLASS ORDERS
--- =====================================================
-
-INSERT INTO eyeglass_orders
-(patient_id, prescription_id, frame_description,
- lens_type, order_date, due_date, status, total_amount)
-VALUES
-(1, 1, 'Black rectangular frame', 'Single Vision',
- '2026-11-10', '2026-11-20', 'ready_for_pickup', 3500.00),
-
-(2, 2, 'Gold round frame', 'Anti-Reflective',
- '2026-11-11', '2026-11-25', 'processing', 4500.00),
-
-(3, 3, 'Silver metal frame', 'Single Vision',
- '2026-11-12', '2026-11-26', 'pending', 3000.00);
-
--- =====================================================
--- SAMPLE DATA 5: PAYMENTS
--- =====================================================
-
-INSERT INTO payments
-(order_id, amount, payment_date, payment_method)
-VALUES
-(1, 1000.00, '2026-11-10 09:00:00', 'cash'),
-(1, 500.00, '2026-11-12 10:00:00', 'gcash'),
-(2, 2000.00, '2026-11-11 11:00:00', 'cash'),
-(3, 3000.00, '2026-11-12 13:00:00', 'card');
+('Augostine E. Suan', 'frontdesk1',
+ '$2y$10$dxIewyf4HhKMOBDiav4UPOqOXtabHkuLt70QII4u1Oe9243AaV9d.',
+ 'front_desk')
+ON DUPLICATE KEY UPDATE
+username = VALUES(username);
 
 -- =====================================================
 -- VIEW 1: ORDER BALANCES
@@ -298,7 +226,7 @@ VALUES
 -- using actual payment records.
 -- =====================================================
 
-CREATE VIEW order_balances AS
+CREATE OR REPLACE VIEW order_balances AS
 SELECT
     o.id AS order_id,
     o.patient_id,
@@ -328,7 +256,7 @@ GROUP BY
 -- Includes their remaining balances.
 -- =====================================================
 
-CREATE VIEW ready_for_pickup_orders AS
+CREATE OR REPLACE VIEW ready_for_pickup_orders AS
 SELECT *
 FROM order_balances
 WHERE status = 'ready_for_pickup';

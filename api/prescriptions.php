@@ -25,6 +25,21 @@ if ($method === 'GET') {
         json_out(['prescription' => $prescription]);
     }
 
+    // GET: Prescription history for a specific patient.
+    $patient_id = (int)($_GET['patient_id'] ?? 0);
+
+    if ($patient_id > 0) {
+        $stmt = db()->prepare(
+            'SELECT * FROM eye_prescriptions
+             WHERE patient_id = ?
+             ORDER BY prescription_date DESC, id DESC'
+        );
+
+        $stmt->execute([$patient_id]);
+
+        json_out(['prescriptions' => $stmt->fetchAll()]);
+    }
+
     $stmt = db()->query(
         'SELECT * FROM eye_prescriptions ORDER BY id DESC'
     );
